@@ -1,4 +1,4 @@
-import { Matcher, type ProductInfo } from '@/src/matcher/matcher';
+import { Matcher, type ProductInfo, type RecallMatch } from '@/src/matcher/matcher';
 import { idbStore } from '@/src/recall-index/idb-store';
 import { PUBLIC_KEY } from '@/src/recall-index/public-key';
 import { updateIndex, type UpdateResult } from '@/src/recall-index/updater';
@@ -10,6 +10,30 @@ async function loadMatcher(): Promise<Matcher | null> {
   const index = await idbStore.load().catch(() => null);
   matcher = index ? new Matcher(index.recalls) : null;
   return matcher;
+}
+
+/** Toolbar badge for a tab: red "!" for a recall, amber "?" for a possible one, empty otherwise. */
+async function setBadge(tabId: number, matches: RecallMatch[]): Promise<void> {
+  const level = matches[0]?.level;
+  await browser.action.setBadgeText({
+    tabId,
+    text: level === 'recalled' ? '!' : level === 'possible' ? '?' : '',
+  });
+  if (level) {
+    await browser.action.setBadgeBackgroundColor({
+      tabId,
+      color: level === 'recalled' ? '#FF3B30' : '#F5A623',
+    });
+    await browser.action.setTitle({
+      tabId,
+      title:
+        level === 'recalled'
+          ? 'Safe Aisle: this product was recalled'
+          : 'Safe Aisle: possible recall, check the model number',
+    });
+  } else {
+    await browser.action.setTitle({ tabId, title: 'Safe Aisle' });
+  }
 }
 
 async function refresh(): Promise<UpdateResult> {
@@ -36,13 +60,22 @@ export default defineBackground(() => {
     if (alarm.name === ALARM) void refresh();
   });
 
-  // Content scripts (M4) send the product they found and get matches back.
-  browser.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
+  // Content scripts send the product they found and get matches back.
+  browser.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
     const m = msg as { type?: string; product?: ProductInfo };
+    const tabId = sender.tab?.id;
+    if (m.type === 'clear') {
+      if (tabId !== undefined) void setBadge(tabId, []);
+      return undefined;
+    }
     if (m.type !== 'match' || !m.product) return undefined;
-    void (matcher ? Promise.resolve(matcher) : loadMatcher()).then((mt) =>
-      sendResponse({ matches: mt ? mt.match(m.product!) : [], ready: mt !== null }),
-    );
+    void (async () => {
+      const { enabled } = await browser.storage.local.get('enabled');
+      const mt = enabled === false ? null : (matcher ?? (await loadMatcher()));
+      const matches = mt ? mt.match(m.product!) : [];
+      if (tabId !== undefined) await setBadge(tabId, matches);
+      sendResponse({ matches, ready: mt !== null });
+    })();
     return true; // keep the channel open for the async reply
   });
 });
