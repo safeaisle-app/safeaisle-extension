@@ -23,9 +23,12 @@ npm run dev:firefox    # Firefox
 npm run check          # typecheck, lint, format check, tests
 npm run build          # .output/chrome-mv3
 npm run build:firefox  # .output/firefox-mv3
+npm run index:build    # build the recall index into dist-index/
 ```
 
 To try a build by hand: in Chrome open `chrome://extensions`, turn on Developer mode and choose **Load unpacked** with `.output/chrome-mv3`. In Firefox open `about:debugging`, then **This Firefox** and **Load Temporary Add-on**, and pick `.output/firefox-mv3/manifest.json`.
+
+How the recall list is built: [docs/recall-index.md](docs/recall-index.md).
 
 ## License
 

@@ -1,0 +1,64 @@
+name: Recall index
+
+# Builds the signed recall index from CPSC data every day.
+# Publishing to GitHub Pages runs only when the repository variable PUBLISH_INDEX is "true"
+# (Pages needs a public repo on the free plan). Until then, each run keeps the files as a build artifact.
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # daily, 09:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/recall-index/**'
+      - 'scripts/build-index.ts'
+      - '.github/workflows/recall-index.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recall-index
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build and sign index
+        env:
+          # Pull requests build unsigned (secrets are not needed to test the builder).
+          SIGNING_KEY: ${{ github.event_name != 'pull_request' && secrets.INDEX_SIGNING_KEY || '' }}
+        run: npm run index:build
+      - name: Require a signature outside pull requests
+        if: github.event_name != 'pull_request'
+        run: test -s dist-index/recalls.json.sig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recall-index
+          path: dist-index/
+          retention-days: 14
+      - if: github.event_name != 'pull_request' && vars.PUBLISH_INDEX == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-index/
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && vars.PUBLISH_INDEX == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
