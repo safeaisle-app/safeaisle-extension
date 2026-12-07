@@ -118,6 +118,7 @@ export default defineBackground(() => {
             kind: 'listing',
             url,
             recalled: all.filter((x) => x.level === 'recalled').length,
+            likely: all.filter((x) => x.level === 'likely').length,
             possible: all.filter((x) => x.level === 'possible').length,
             matches: all,
           });

@@ -84,6 +84,7 @@ describe('popup recall card', () => {
         kind: 'listing',
         url: 'u',
         recalled: 1,
+        likely: 0,
         possible: 1,
         matches: [m, { ...m, level: 'possible' }],
       },
@@ -92,6 +93,29 @@ describe('popup recall card', () => {
     expect(card.textContent).toContain('1 recalled, 1 possible results');
   });
   it('nothing found: no card', () => expect(buildRecallCard(null, () => undefined)).toBeNull());
+});
+
+describe('very likely level', () => {
+  it('hint, popup and chip name the level and both model numbers', async () => {
+    const { matchHint } = await import('./levels');
+    const likely: RecallMatch = {
+      ...m,
+      level: 'likely',
+      reason: 'fuzzy-model',
+      model: 'IPDUO60',
+      pageModel: 'IPDU060',
+      score: 95,
+    };
+    expect(matchHint(likely)).toContain(
+      'Model IPDU060 on this page is close to recalled model IPDUO60',
+    );
+    const card = buildRecallCard(
+      { kind: 'product', url: 'u', product: { title: 'x' }, matches: [likely] },
+      () => undefined,
+    )!;
+    expect(card.textContent).toContain('Very likely recalled: confirm the model number is IPDUO60');
+    expect(buildChip('likely', () => undefined).textContent).toContain('Very likely recalled');
+  });
 });
 
 describe('close and reopen', () => {

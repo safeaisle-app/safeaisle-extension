@@ -3,7 +3,14 @@ import type { ProductInfo, RecallMatch } from './matcher/matcher';
 /** What Safe Aisle found on a tab, kept for the toolbar popup. */
 export type TabState =
   | { kind: 'product'; url: string; product: ProductInfo; matches: RecallMatch[] }
-  | { kind: 'listing'; url: string; recalled: number; possible: number; matches: RecallMatch[] };
+  | {
+      kind: 'listing';
+      url: string;
+      recalled: number;
+      likely: number;
+      possible: number;
+      matches: RecallMatch[];
+    };
 
 /** Minimal storage interface (browser.storage.session in the extension, a Map in tests). */
 export interface SessionStore {
@@ -49,20 +56,23 @@ export function badgeFor(state: TabState | null): { text: string; color?: string
   if (!state || state.matches.length === 0) return { text: '', title: 'Safe Aisle' };
   const red = '#FF3B30';
   const amber = '#F5A623';
+  const orange = '#FF6A1A';
   if (state.kind === 'listing') {
-    const n = state.recalled + state.possible;
+    const n = state.recalled + state.likely + state.possible;
     return {
       text: n > 99 ? '99+' : String(n),
-      color: state.recalled ? red : amber,
-      title: `Safe Aisle: ${state.recalled} recalled, ${state.possible} possible on this page`,
+      color: state.recalled ? red : state.likely ? orange : amber,
+      title: `Safe Aisle: ${state.recalled} recalled, ${state.likely} very likely, ${state.possible} possible on this page`,
     };
   }
-  const recalled = state.matches[0]!.level === 'recalled';
-  return {
-    text: recalled ? '!' : '?',
-    color: recalled ? red : amber,
-    title: recalled
-      ? 'Safe Aisle: this product was recalled'
-      : 'Safe Aisle: possible recall, check the model number',
-  };
+  const level = state.matches[0]!.level;
+  if (level === 'recalled')
+    return { text: '!', color: red, title: 'Safe Aisle: this product was recalled' };
+  if (level === 'likely')
+    return {
+      text: '!',
+      color: orange,
+      title: 'Safe Aisle: very likely recalled, confirm the model number',
+    };
+  return { text: '?', color: amber, title: 'Safe Aisle: possible recall, check the model number' };
 }

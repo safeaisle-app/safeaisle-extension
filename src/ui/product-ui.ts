@@ -1,22 +1,25 @@
 import type { ProductInfo, RecallMatch } from '../matcher/matcher';
+import { LEVEL_LABEL } from './levels';
 import { OWL, PANEL_CSS, buildPanel, h, svg } from './panel';
 
-const LABEL = { recalled: 'Recalled', possible: 'Possible recall' } as const;
+const LABEL = LEVEL_LABEL;
 
 /** Chip under the product title and the small edge tab. Fixed light/dark values so retailer CSS can't change them. */
 export const CHIP_CSS = `
 :host { all: initial; }
 .chip {
   all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
-  margin: 6px 0 8px; padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid;
+  margin: 6px 0 8px; padding: 4px 10px 4px 6px; border-radius: 999px; border: 1px solid; white-space: nowrap; max-width: 100%;
   font: 600 12.5px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .005em;
   --sa-eye: #ffffff;
 }
 .chip.recalled { background: #fff1ef; border-color: #ffc9c4; color: #b91c13; }
 .chip.possible { background: #fff6e6; border-color: #f7d9a3; color: #8a5300; }
+.chip.likely { background: #fff0e6; border-color: #ffc8a6; color: #a93a06; }
+.chip.compact .brand, .chip.compact .sep { display: none; }
 .chip:hover { filter: brightness(.97); }
 .chip:focus-visible, .tab:focus-visible { outline: 2px solid #14161c; outline-offset: 2px; }
-.chip .owl, .tab .owl { width: 18px; height: 18px; color: #14161c; display: inline-flex; }
+.chip .owl, .tab .owl { flex: none; width: 18px; height: 18px; color: #14161c; display: inline-flex; }
 .chip .owl svg, .tab .owl svg { width: 100%; height: 100%; }
 .brand { color: #14161c; font-weight: 700; }
 .sep { opacity: .45; }
@@ -32,6 +35,7 @@ export const CHIP_CSS = `
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .recalled .dot, .tab.recalled .dot { background: #ff3b30; }
 .possible .dot, .tab.possible .dot { background: #f5a623; }
+.likely .dot, .tab.likely .dot { background: #ff6a1a; }
 @keyframes sa-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tab { animation: none; } }
 `;
@@ -148,7 +152,7 @@ export function mountCardChip(
 ): HTMLElement {
   const chip = shadowHost('safe-aisle-chip', CHIP_CSS);
   chip.host.style.display = 'block';
-  const text = match.level === 'recalled' ? 'Recalled' : 'Possible recall';
+  const text = LABEL[match.level];
   const b = buildChip(
     match.level,
     () => {
@@ -156,7 +160,9 @@ export function mountCardChip(
     },
     text,
   );
-  b.setAttribute('title', match.recall.title);
+  // The longest label drops the "Safe Aisle ·" text on narrow cards; the owl and tooltip still show it.
+  if (match.level === 'likely') b.classList.add('compact');
+  b.setAttribute('title', `Safe Aisle: ${match.recall.title}`);
   b.setAttribute(
     'aria-label',
     `Safe Aisle: ${text}: ${match.recall.title}. Open the product to see details`,

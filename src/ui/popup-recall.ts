@@ -19,11 +19,15 @@ export function buildRecallCard(state: TabState | null, onShow: () => void): HTM
   if (state.kind === 'listing') {
     const parts = [
       state.recalled ? `${state.recalled} recalled` : '',
+      state.likely ? `${state.likely} very likely` : '',
       state.possible ? `${state.possible} possible` : '',
     ].filter(Boolean);
     return h(
       'section',
-      { class: `recall ${state.recalled ? 'recalled' : 'possible'}`, 'aria-label': 'On this page' },
+      {
+        class: `recall ${state.recalled ? 'recalled' : state.likely ? 'likely' : 'possible'}`,
+        'aria-label': 'On this page',
+      },
       h(
         'p',
         { class: 'level' },
@@ -50,7 +54,11 @@ export function buildRecallCard(state: TabState | null, onShow: () => void): HTM
       'p',
       { class: 'level' },
       h('span', { class: 'dot', 'aria-hidden': 'true' }),
-      m.level === 'recalled' ? 'Recalled' : 'Possible recall: check the model number',
+      m.level === 'recalled'
+        ? 'Recalled'
+        : m.level === 'likely'
+          ? `Very likely recalled: confirm the model number is ${m.model ?? 'in the notice'}`
+          : 'Possible recall: check the model number',
     ),
     h('p', { class: 'title' }, r.title),
     h('p', { class: 'meta' }, `CPSC recall ${r.id} · ${fmtDate(r.date)}`),
