@@ -43,6 +43,8 @@ async function refresh(): Promise<UpdateResult> {
     fetch: fetch.bind(globalThis),
     store: idbStore,
     publicKey: PUBLIC_KEY,
+    // Local test builds (npm run build:local) read the list from `npm run index:serve` instead of GitHub Pages.
+    baseUrl: (import.meta.env.WXT_INDEX_BASE_URL as string | undefined) || undefined,
   });
   await browser.storage.local.set({
     indexStatus: { ...result, checkedAt: new Date().toISOString() },
