@@ -1,7 +1,7 @@
 {
   "name": "safeaisle-extension",
   "description": "Warns you about recalled or unsafe products while you shop.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",

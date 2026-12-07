@@ -5,7 +5,9 @@ export default defineConfig({
   srcDir: '.',
   manifest: ({ browser }) => ({
     name: 'Safe Aisle',
-    description: 'Warns you about recalled or unsafe products while you shop.',
+    description:
+      'Warns you when a product you shop for on Amazon, Walmart, Target or eBay matches a U.S. CPSC recall.',
+    homepage_url: 'https://safeaisle.app',
     permissions: ['storage', 'alarms'],
     ...(browser === 'firefox' && {
       browser_specific_settings: {
