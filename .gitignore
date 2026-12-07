@@ -11,3 +11,4 @@ Thumbs.db
 .wxt/
 web-ext.config.ts
 dist-index/
+!.env.local-index

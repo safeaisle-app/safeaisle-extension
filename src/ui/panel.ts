@@ -1,9 +1,9 @@
 import type { ProductInfo, RecallMatch } from '../matcher/matcher';
 import { wrongMatchUrl } from './report';
 
-const OWL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M38,52 Q40,48 45,50 L92,80 Q128,70 164,80 L211,50 Q216,48 218,52 L208,146 Q202,214 128,218 Q54,214 48,146 Z" fill="currentColor"/><circle cx="94" cy="132" r="38" fill="var(--sa-eye)"/><circle cx="162" cy="132" r="38" fill="var(--sa-eye)"/><circle cx="94" cy="134" r="18" fill="currentColor"/><circle cx="162" cy="134" r="18" fill="currentColor"/><circle cx="109" cy="117" r="9" fill="#FF3B30"/><circle cx="177" cy="117" r="9" fill="#FF3B30"/></svg>`;
+export const OWL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M38,52 Q40,48 45,50 L92,80 Q128,70 164,80 L211,50 Q216,48 218,52 L208,146 Q202,214 128,218 Q54,214 48,146 Z" fill="currentColor"/><circle cx="94" cy="132" r="38" fill="var(--sa-eye)"/><circle cx="162" cy="132" r="38" fill="var(--sa-eye)"/><circle cx="94" cy="134" r="18" fill="currentColor"/><circle cx="162" cy="134" r="18" fill="currentColor"/><circle cx="109" cy="117" r="9" fill="#FF3B30"/><circle cx="177" cy="117" r="9" fill="#FF3B30"/></svg>`;
 
-const CSS = `
+export const PANEL_CSS = `
 :host { all: initial; }
 .sa {
   --sa-ink: #14161c; --sa-paper: #f6f4ef; --sa-surface: #ffffff; --sa-text-2: #2a2d36; --sa-text-3: #5b5f6b;
@@ -58,15 +58,19 @@ const fmtDate = (iso: string) => {
     : d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 };
 
-type Child = Node | string | null | undefined | false;
+export type Child = Node | string | null | undefined | false;
 /** Tiny element builder: text is always set as text, never parsed as HTML. */
-function h(tag: string, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElement {
+export function h(
+  tag: string,
+  attrs: Record<string, string> = {},
+  ...children: Child[]
+): HTMLElement {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   for (const c of children) if (c) el.append(c);
   return el;
 }
-const svg = (markup: string): Node =>
+export const svg = (markup: string): Node =>
   document.importNode(
     new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement,
     true,
@@ -135,7 +139,9 @@ export function buildPanel(
         h(
           'p',
           { class: 'hint' },
-          "This looks like a product in this recall, but the page doesn't show a model number or UPC to confirm it. Compare the model numbers in the notice with this listing.",
+          m.reason === 'accessory'
+            ? 'This looks like a part or accessory made for a recalled product. The recall covers the product itself, so check the notice to see whether this item is included.'
+            : "This looks like a product in this recall, but the page doesn't show a model number or UPC to confirm it. Compare the model numbers in the notice with this listing.",
         ),
       h(
         'dl',
@@ -157,25 +163,4 @@ export function buildPanel(
       ),
     ),
   );
-}
-
-/** Shows the panel in a closed shadow root so the retailer's CSS can't touch it (and ours can't touch theirs). */
-export function mountPanel(opts: PanelOptions): () => void {
-  const host = document.createElement('safe-aisle-warning');
-  const root = host.attachShadow({ mode: 'closed' });
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  const remove = () => host.remove();
-  const render = (index: number) => {
-    root.replaceChildren(
-      style,
-      buildPanel(opts, index, render, () => {
-        remove();
-        opts.onDismiss();
-      }),
-    );
-  };
-  render(0);
-  document.documentElement.append(host);
-  return remove;
 }

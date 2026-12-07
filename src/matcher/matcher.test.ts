@@ -150,3 +150,29 @@ describe('ordering', () => {
     expect(r[0]?.level).toBe('recalled');
   });
 });
+
+describe('accessories and listing cards', () => {
+  it('a part "for" a recalled model is only possible, with the accessory reason', () => {
+    const [m] = matcher.match({ title: 'Replacement Remote for Acme Kettle EK-2000' });
+    expect([m?.recall.id, m?.level, m?.reason]).toEqual(['K1', 'possible', 'accessory']);
+  });
+  it('the product itself with its model in the title is recalled', () =>
+    expect(ids(matcher.match({ title: 'Acme Electric Glass Kettle EK-2000' }))).toEqual([
+      'K1:recalled',
+    ]));
+  it('listing cards: name-only needs the brand stated up front', () => {
+    expect(ids(matcher.match({ title: 'Zenith Ceramic Space Heater' }, { listing: true }))).toEqual(
+      ['N1:possible'],
+    );
+    expect(
+      matcher.match({ title: 'Ceramic Space Heater, compatible Zenith' }, { listing: true }),
+    ).toEqual([]);
+  });
+  it('listing cards: a weak name overlap is not enough', () =>
+    expect(
+      matcher.match(
+        { title: 'Zenith Ceramic Space Heater with Remote, Thermostat, Timer, Tip-Over Switch' },
+        { listing: true },
+      ),
+    ).toEqual([]));
+});

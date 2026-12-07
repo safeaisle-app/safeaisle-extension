@@ -1,6 +1,8 @@
 import { SITES, isOn, type Settings } from '@/src/settings';
 import { listLine, type IndexStatus } from '@/src/ui/status';
 import { versionLabel } from '@/src/version';
+import type { TabState } from '@/src/tab-state';
+import { buildRecallCard } from '@/src/ui/popup-recall';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -74,3 +76,19 @@ $('refresh').addEventListener('click', async () => {
 });
 browser.storage.onChanged.addListener(() => void load().then(render));
 void load().then(render);
+
+/** The recall found on the active tab, if any. */
+async function showTabRecall(): Promise<void> {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id === undefined) return;
+  const tabId = tab.id;
+  const state = (await browser.runtime
+    .sendMessage({ type: 'tab-matches', tabId })
+    .catch(() => null)) as TabState | null;
+  const card = buildRecallCard(state, () => {
+    void browser.tabs.sendMessage(tabId, { type: 'show-panel' }).catch(() => undefined);
+    window.close();
+  });
+  $('recall').replaceChildren(...(card ? [card] : []));
+}
+void showTabRecall();

@@ -1,9 +1,27 @@
 import type { ProductInfo } from '../matcher/matcher';
 import { clean, productFromJsonLd, readSpecs, spec } from './read';
-import type { SiteAdapter } from './types';
+import type { ListingCard, SiteAdapter } from './types';
 
 const txt = (doc: ParentNode, sel: string): string | undefined =>
   doc.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() || undefined;
+
+/** First line of a text, with whitespace collapsed. */
+const clip = (s: string | undefined) => s?.split('\n')[0]?.replace(/\s+/g, ' ').trim() || undefined;
+
+/** Builds cards from a card selector, skipping cards nested inside other cards. */
+function cards(
+  doc: Document,
+  cardSel: string,
+  read: (el: Element) => Omit<ListingCard, 'el'> | null,
+): ListingCard[] {
+  const out: ListingCard[] = [];
+  for (const el of doc.querySelectorAll(cardSel)) {
+    if (el.parentElement?.closest(cardSel)) continue;
+    const c = read(el);
+    if (c && c.title.length >= 8) out.push({ el, ...c });
+  }
+  return out;
+}
 
 /** JSON-LD first, then fill gaps from the page's spec tables. */
 function combine(
@@ -38,6 +56,20 @@ export const amazon: SiteAdapter = {
   id: 'amazon',
   hosts: ['www.amazon.com'],
   isProductPage: (url) => /\/(?:dp|gp\/product|gp\/aw\/d)\/[A-Z0-9]{10}/i.test(url.pathname),
+  titleElement: (doc) => doc.querySelector('#title, #productTitle'),
+  isListingPage: (url) =>
+    url.pathname === '/s' || url.pathname.startsWith('/s/') || url.pathname.startsWith('/b/'),
+  listingCards: (doc) =>
+    cards(doc, '[data-component-type="s-search-result"]', (el) => {
+      // Some categories show the brand as its own heading above the title.
+      const heads = [...el.querySelectorAll('[data-cy="title-recipe"] h2, h2')];
+      const titleEl = heads[heads.length - 1];
+      const title = clip(titleEl?.textContent ?? '');
+      if (!titleEl || !title) return null;
+      const brand = heads.length > 1 ? clip(heads[0]?.textContent ?? '') : undefined;
+      const href = el.querySelector<HTMLAnchorElement>('a[href*="/dp/"]')?.href;
+      return { titleEl, title, brand, href };
+    }),
   extract(doc) {
     const specsRoot = doc.createElement('div');
     for (const sel of [
@@ -79,6 +111,15 @@ export const walmart: SiteAdapter = {
   id: 'walmart',
   hosts: ['www.walmart.com'],
   isProductPage: (url) => url.pathname.startsWith('/ip/'),
+  titleElement: (doc) => doc.querySelector('h1[itemprop="name"], h1#main-title, main h1'),
+  isListingPage: (url) => /^\/(search|browse|cp|shop)(\/|$)/.test(url.pathname),
+  listingCards: (doc) =>
+    cards(doc, '[data-item-id]', (el) => {
+      const titleEl = el.querySelector('[data-automation-id="product-title"]');
+      const title = clip(titleEl?.textContent ?? '');
+      if (!titleEl || !title) return null;
+      return { titleEl, title, href: el.querySelector<HTMLAnchorElement>('a[href]')?.href };
+    }),
   extract(doc) {
     const h1 = txt(doc, 'h1[itemprop="name"], h1#main-title, main h1');
     const data = obj(obj(obj(obj(obj(nextData(doc))?.props)?.pageProps)?.initialData)?.data);
@@ -124,6 +165,15 @@ export const target: SiteAdapter = {
   id: 'target',
   hosts: ['www.target.com'],
   isProductPage: (url) => url.pathname.startsWith('/p/'),
+  titleElement: (doc) => doc.querySelector('h1[data-test="product-title"], main h1'),
+  isListingPage: (url) => /^\/(s|c|b)(\/|$)/.test(url.pathname),
+  listingCards: (doc) =>
+    cards(doc, '[data-test="ListingPageProductListing"]', (el) => {
+      const titleEl = el.querySelector('a[href^="/p/"] h3, h3');
+      const title = clip(titleEl?.textContent ?? '');
+      if (!titleEl || !title) return null;
+      return { titleEl, title, href: el.querySelector<HTMLAnchorElement>('a[href^="/p/"]')?.href };
+    }),
   extract(doc, url) {
     const items = targetItems(nextData(doc));
     // The selected variant (?preselect=) or the page's own TCIN (/A-12345678).
@@ -151,6 +201,17 @@ export const ebay: SiteAdapter = {
   id: 'ebay',
   hosts: ['www.ebay.com'],
   isProductPage: (url) => url.pathname.startsWith('/itm/'),
+  titleElement: (doc) => doc.querySelector('h1.x-item-title__mainTitle, h1#itemTitle, main h1'),
+  isListingPage: (url) => url.pathname.startsWith('/sch/') || url.pathname.startsWith('/b/'),
+  listingCards: (doc) =>
+    cards(doc, 'li.s-card, li.s-item', (el) => {
+      const titleEl = el.querySelector('.s-card__title, .s-item__title');
+      // The title element also holds hidden "Opens in a new window" / "Sponsored" text; keep the first line.
+      const title = clip((titleEl as HTMLElement | null)?.innerText ?? titleEl?.textContent ?? '');
+      const href = el.querySelector<HTMLAnchorElement>('a[href*="/itm/"]')?.href;
+      if (!titleEl || !title || !href || /^shop on ebay$/i.test(title)) return null;
+      return { titleEl, title, href };
+    }),
   extract(doc) {
     const specsRoot = doc.createElement('div');
     // eBay item specifics: label and value in sibling blocks.

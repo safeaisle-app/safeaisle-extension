@@ -22,13 +22,23 @@ export interface RecallMatch {
   level: MatchLevel;
   recall: IndexRecall;
   /** Why it matched, for the panel and for "Wrong match?" reports. */
-  reason: 'upc' | 'model' | 'model-in-title' | 'name';
+  reason: 'upc' | 'model' | 'model-in-title' | 'name' | 'accessory';
   /** The model number that matched, if any. */
   model?: string;
 }
 
 /** "Possible" (name-only) matches are limited to recalls from the last this-many years. */
 export const POSSIBLE_MAX_AGE_YEARS = 15;
+
+/** Name-only matches on search and category cards need more of the title to agree. */
+export const LISTING_MIN_NAME_SCORE = 0.7;
+
+const ACCESSORY = /\b(replacement|compatible|for use with|accessor(?:y|ies)|spare|parts?)\b/;
+
+export interface MatchOptions {
+  /** A result card on a search or category page (title and maybe brand only). */
+  listing?: boolean;
+}
 
 const STOP = new Set(
   'the and for with from that this are was were sold only all new set kit pack piece pieces inch inches in by of to on or a an its it as at be is model models item items style styles recall recalls recalled reannounces announces expands due hazard risk brand branded product products million over more than additional'.split(
@@ -149,7 +159,27 @@ export class Matcher {
     return hits >= 2 ? hits / sig.length : 0;
   }
 
-  match(product: ProductInfo): RecallMatch[] {
+  /** Where in the title the recall's brand first appears, or -1. */
+  private brandPos(p: Prepared, lowerTitle: string): number {
+    const hits = p.brandWords
+      .map((b) => lowerTitle.search(new RegExp(`\\b${b[0]!.replace(/[^a-z0-9]/g, '')}`)))
+      .filter((i) => i >= 0);
+    return hits.length ? Math.min(...hits) : -1;
+  }
+
+  /**
+   * Parts and accessories made "for" a recalled product (a replacement remote "for Dreo … DR-HSH015")
+   * name the recalled model but are not the recalled product.
+   */
+  private isAccessory(p: Prepared, product: ProductInfo): boolean {
+    const lower = product.title.toLowerCase();
+    if (ACCESSORY.test(lower)) return true;
+    const forIdx = lower.search(/\b(for|fits)\b/);
+    const brandIdx = this.brandPos(p, lower);
+    return forIdx >= 0 && brandIdx > forIdx;
+  }
+
+  match(product: ProductInfo, opts: MatchOptions = {}): RecallMatch[] {
     const titleWords = words(product.title);
     const out = new Map<string, RecallMatch>();
     const put = (m: RecallMatch) => {
@@ -178,9 +208,12 @@ export class Matcher {
     const titleModels = modelsInText(product.title);
     for (const m of titleModels) {
       for (const p of this.byModel.get(m) ?? []) {
-        if (this.brandMatches(p, product, titleWords)) {
-          put({ level: 'recalled', recall: p.recall, reason: 'model-in-title', model: m });
-        }
+        if (!this.brandMatches(p, product, titleWords)) continue;
+        put(
+          this.isAccessory(p, product)
+            ? { level: 'possible', recall: p.recall, reason: 'accessory', model: m }
+            : { level: 'recalled', recall: p.recall, reason: 'model-in-title', model: m },
+        );
       }
     }
 
@@ -202,8 +235,19 @@ export class Matcher {
         continue;
       // The page has a UPC, and the recall lists UPCs, but not this one: not this product.
       if (gtin && p.recall.upcs.length > 0 && !p.recall.upcs.includes(gtin)) continue;
-      if (this.nameScore(p, product, titleWords) >= 0.5)
-        put({ level: 'possible', recall: p.recall, reason: 'name' });
+      if (opts.listing) {
+        // Search cards: a stricter bar. The brand must be stated (brand line, or the title starts with it).
+        const lower = product.title.toLowerCase();
+        const explicit =
+          (product.brand && p.brandWords.some((b) => containsPhrase(words(product.brand!), b))) ||
+          this.brandPos(p, lower) === 0;
+        if (!explicit || this.nameScore(p, product, titleWords) < LISTING_MIN_NAME_SCORE) continue;
+      } else if (this.nameScore(p, product, titleWords) < 0.5) continue;
+      put({
+        level: 'possible',
+        recall: p.recall,
+        reason: this.isAccessory(p, product) ? 'accessory' : 'name',
+      });
     }
 
     return [...out.values()]
