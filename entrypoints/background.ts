@@ -1,3 +1,5 @@
+import { adapterFor } from '@/src/adapters/sites';
+import { isOn, type Settings } from '@/src/settings';
 import { Matcher, type ProductInfo, type RecallMatch } from '@/src/matcher/matcher';
 import { idbStore } from '@/src/recall-index/idb-store';
 import { PUBLIC_KEY } from '@/src/recall-index/public-key';
@@ -68,10 +70,15 @@ export default defineBackground(() => {
       if (tabId !== undefined) void setBadge(tabId, []);
       return undefined;
     }
+    if (m.type === 'refresh') {
+      void refresh().then(sendResponse);
+      return true;
+    }
     if (m.type !== 'match' || !m.product) return undefined;
     void (async () => {
-      const { enabled } = await browser.storage.local.get('enabled');
-      const mt = enabled === false ? null : (matcher ?? (await loadMatcher()));
+      const settings = (await browser.storage.local.get(['enabled', 'sites'])) as Settings;
+      const site = sender.tab?.url ? adapterFor(new URL(sender.tab.url))?.id : undefined;
+      const mt = isOn(settings, site) ? (matcher ?? (await loadMatcher())) : null;
       const matches = mt ? mt.match(m.product!) : [];
       if (tabId !== undefined) await setBadge(tabId, matches);
       sendResponse({ matches, ready: mt !== null });
