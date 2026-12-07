@@ -50,6 +50,7 @@ describe('badgeFor', () => {
       kind: 'listing',
       url: 'u',
       recalled: 1,
+      likely: 0,
       possible: 2,
       matches: [match('recalled'), match('possible'), match('possible')],
     });

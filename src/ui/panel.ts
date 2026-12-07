@@ -1,5 +1,6 @@
 import type { ProductInfo, RecallMatch } from '../matcher/matcher';
 import { wrongMatchUrl } from './report';
+import { LEVEL_LABEL, matchHint } from './levels';
 
 export const OWL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M38,52 Q40,48 45,50 L92,80 Q128,70 164,80 L211,50 Q216,48 218,52 L208,146 Q202,214 128,218 Q54,214 48,146 Z" fill="currentColor"/><circle cx="94" cy="132" r="38" fill="var(--sa-eye)"/><circle cx="162" cy="132" r="38" fill="var(--sa-eye)"/><circle cx="94" cy="134" r="18" fill="currentColor"/><circle cx="162" cy="134" r="18" fill="currentColor"/><circle cx="109" cy="117" r="9" fill="#FF3B30"/><circle cx="177" cy="117" r="9" fill="#FF3B30"/></svg>`;
 
@@ -9,6 +10,7 @@ export const PANEL_CSS = `
   --sa-ink: #14161c; --sa-paper: #f6f4ef; --sa-surface: #ffffff; --sa-text-2: #2a2d36; --sa-text-3: #5b5f6b;
   --sa-line: #d9d5cc; --sa-eye: #ffffff; --sa-red: #ff3b30; --sa-red-text: #b91c13; --sa-red-tint: #fff1ef;
   --sa-amber: #f5a623; --sa-amber-text: #8a5300; --sa-amber-tint: #fff6e6;
+  --sa-orange: #ff6a1a; --sa-orange-text: #a93a06; --sa-orange-tint: #fff0e6;
   position: fixed; z-index: 2147483646; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px));
   max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
   font: 400 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--sa-ink);
@@ -18,7 +20,8 @@ export const PANEL_CSS = `
 }
 @media (prefers-color-scheme: dark) {
   .sa { --sa-ink: #f6f4ef; --sa-surface: #1b1b1d; --sa-text-2: #d6d2c9; --sa-text-3: #a29e95; --sa-line: #34343a;
-    --sa-eye: #1b1b1d; --sa-red-text: #ff7a70; --sa-red-tint: #3a1a18; --sa-amber-text: #ffc266; --sa-amber-tint: #382a12; }
+    --sa-eye: #1b1b1d; --sa-red-text: #ff7a70; --sa-red-tint: #3a1a18; --sa-amber-text: #ffc266; --sa-amber-tint: #382a12;
+    --sa-orange-text: #ff9a5c; --sa-orange-tint: #3a2012; }
 }
 @media (prefers-reduced-motion: reduce) { .sa { animation: none; } }
 @keyframes sa-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -26,10 +29,11 @@ export const PANEL_CSS = `
 .head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 13px 13px 0 0; }
 .recalled .head { background: var(--sa-red-tint); color: var(--sa-red-text); }
 .possible .head { background: var(--sa-amber-tint); color: var(--sa-amber-text); }
+.likely .head { background: var(--sa-orange-tint); color: var(--sa-orange-text); }
 .owl { width: 26px; height: 26px; color: var(--sa-ink); flex: none; }
 .label { font-weight: 750; font-size: 15px; letter-spacing: -0.01em; margin: 0; flex: 1; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-.recalled .dot { background: var(--sa-red); } .possible .dot { background: var(--sa-amber); }
+.recalled .dot { background: var(--sa-red); } .possible .dot { background: var(--sa-amber); } .likely .dot { background: var(--sa-orange); }
 .x { all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--sa-text-3); }
 .x:hover { background: rgba(127,127,127,.12); color: var(--sa-ink); }
 .x:focus-visible, a:focus-visible, .more:focus-visible { outline: 2px solid var(--sa-ink); outline-offset: 2px; }
@@ -37,6 +41,7 @@ export const PANEL_CSS = `
 .title { font-weight: 650; font-size: 14.5px; line-height: 1.35; margin: 0 0 4px; color: var(--sa-ink); }
 .meta { margin: 0 0 12px; color: var(--sa-text-3); font-size: 12.5px; }
 .hint { margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--sa-amber-tint); color: var(--sa-amber-text); font-size: 13px; }
+.likely .hint { background: var(--sa-orange-tint); color: var(--sa-orange-text); }
 dl { margin: 0 0 14px; display: grid; gap: 8px; }
 dt { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--sa-text-3); }
 dd { margin: 2px 0 0; color: var(--sa-text-2); font-size: 13.5px; }
@@ -93,7 +98,7 @@ export function buildPanel(
 ): HTMLElement {
   const m = matches[index]!;
   const r = m.recall;
-  const recalled = m.level === 'recalled';
+  const hint = matchHint(m);
   const close = h(
     'button',
     { class: 'x', type: 'button', 'aria-label': 'Close warning' },
@@ -107,7 +112,7 @@ export function buildPanel(
       const b = h(
         'button',
         { class: 'more', type: 'button', 'data-index': String(i) },
-        `${o.level === 'recalled' ? 'Recalled' : 'Possible'}: ${o.recall.title}`,
+        `${LEVEL_LABEL[o.level]}: ${o.recall.title}`,
       );
       b.addEventListener('click', () => onPick(i));
       return b;
@@ -122,12 +127,7 @@ export function buildPanel(
       'div',
       { class: 'head' },
       h('span', { class: 'owl' }, svg(OWL)),
-      h(
-        'p',
-        { class: 'label' },
-        h('span', { class: 'dot' }),
-        recalled ? 'Recalled' : 'Possible recall',
-      ),
+      h('p', { class: 'label' }, h('span', { class: 'dot' }), LEVEL_LABEL[m.level]),
       close,
     ),
     h(
@@ -135,14 +135,7 @@ export function buildPanel(
       { class: 'body' },
       h('p', { class: 'title' }, r.title),
       h('p', { class: 'meta' }, `CPSC recall ${r.id} · ${fmtDate(r.date)}`),
-      !recalled &&
-        h(
-          'p',
-          { class: 'hint' },
-          m.reason === 'accessory'
-            ? 'This looks like a part or accessory made for a recalled product. The recall covers the product itself, so check the notice to see whether this item is included.'
-            : "This looks like a product in this recall, but the page doesn't show a model number or UPC to confirm it. Compare the model numbers in the notice with this listing.",
-        ),
+      hint && h('p', { class: 'hint' }, hint),
       h(
         'dl',
         {},

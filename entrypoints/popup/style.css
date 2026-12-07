@@ -291,3 +291,18 @@ footer a:hover {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+.recall.likely {
+  background: #fff0e6;
+  border-color: #ffc8a6;
+  --tone: #a93a06;
+}
+@media (prefers-color-scheme: dark) {
+  .recall.likely {
+    background: #2c1a10;
+    border-color: #5e3418;
+    --tone: #ff9a5c;
+  }
+}
+.recall.likely .dot {
+  background: #ff6a1a;
+}
