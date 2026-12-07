@@ -16,8 +16,8 @@ export const CHIP_CSS = `
 .chip.possible { background: #fff6e6; border-color: #f7d9a3; color: #8a5300; }
 .chip:hover { filter: brightness(.97); }
 .chip:focus-visible, .tab:focus-visible { outline: 2px solid #14161c; outline-offset: 2px; }
-.owl { width: 18px; height: 18px; color: #14161c; display: inline-flex; }
-.owl svg { width: 100%; height: 100%; }
+.chip .owl, .tab .owl { width: 18px; height: 18px; color: #14161c; display: inline-flex; }
+.chip .owl svg, .tab .owl svg { width: 100%; height: 100%; }
 .brand { color: #14161c; font-weight: 700; }
 .sep { opacity: .45; }
 .tab {

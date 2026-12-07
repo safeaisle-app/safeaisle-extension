@@ -128,3 +128,10 @@ describe('close and reopen', () => {
     spy.mockRestore();
   });
 });
+
+describe('chip styles', () => {
+  it('do not restyle the panel owl (it must stay visible on the dark panel)', async () => {
+    const { CHIP_CSS } = await import('./product-ui');
+    expect(CHIP_CSS).not.toMatch(/^\.owl\b/m);
+  });
+});
