@@ -3,6 +3,8 @@ import { defineConfig } from 'wxt';
 // Permissions stay minimal on purpose (see PLAN.md). Retailer host permissions are added in M4.
 export default defineConfig({
   srcDir: '.',
+  // The Firefox sources zip (for AMO review) ignores .gitignore: keep store assets and recall lists out of it.
+  zip: { excludeSources: ['store/**', 'dist-index*/**', '.output/**'] },
   manifest: ({ browser }) => ({
     name: 'Safe Aisle',
     description:
