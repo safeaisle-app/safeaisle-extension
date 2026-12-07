@@ -12,3 +12,8 @@ Thumbs.db
 web-ext.config.ts
 dist-index/
 !.env.local-index
+
+# Playwright e2e (npm run e2e)
+e2e/.tmp/
+test-results/
+playwright-report/

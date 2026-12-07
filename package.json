@@ -25,10 +25,12 @@
     "index:build": "tsx scripts/build-index.ts",
     "index:serve": "tsx scripts/serve-index.ts",
     "build:local": "wxt build --mode local-index",
-    "build:local:firefox": "wxt build -b firefox --mv3 --mode local-index"
+    "build:local:firefox": "wxt build -b firefox --mv3 --mode local-index",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "eslint": "^10.16.0",
     "happy-dom": "^21.0.4",
