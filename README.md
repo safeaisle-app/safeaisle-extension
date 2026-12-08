@@ -1,4 +1,9 @@
-<p align="center"><img src="assets/safeaisle-horizontal.svg" alt="Safe Aisle" width="360"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/safeaisle-horizontal-dark.svg">
+    <img src="assets/safeaisle-horizontal.svg" alt="Safe Aisle" width="360">
+  </picture>
+</p>
 
 # Safe Aisle
 
