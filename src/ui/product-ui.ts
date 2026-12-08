@@ -45,7 +45,8 @@ function shadowHost(
   css: string,
 ): { host: HTMLElement; root: ShadowRoot; style: HTMLStyleElement } {
   const host = document.createElement(tag);
-  const root = host.attachShadow({ mode: 'closed' });
+  // Closed so pages can't reach in; open only in e2e test builds so Playwright can check the UI.
+  const root = host.attachShadow({ mode: import.meta.env.MODE === 'e2e' ? 'open' : 'closed' });
   const style = document.createElement('style');
   style.textContent = css;
   root.append(style);

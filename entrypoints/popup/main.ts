@@ -79,7 +79,14 @@ void load().then(render);
 
 /** The recall found on the active tab, if any. */
 async function showTabRecall(): Promise<void> {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  // E2E test builds open the popup as a page, so the test passes the product tab's id.
+  const forced =
+    import.meta.env.MODE === 'e2e'
+      ? Number(new URLSearchParams(location.search).get('tabId')) || undefined
+      : undefined;
+  const [tab] = forced
+    ? [{ id: forced }]
+    : await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) return;
   const tabId = tab.id;
   const state = (await browser.runtime

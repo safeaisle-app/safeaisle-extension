@@ -43,7 +43,11 @@ async function refresh(): Promise<UpdateResult> {
   const result = await updateIndex({
     fetch: fetch.bind(globalThis),
     store: idbStore,
-    publicKey: PUBLIC_KEY,
+    // E2E test builds only (`wxt build --mode e2e`, made by `npm run e2e`): trust the throwaway key
+    // that test run generated. Vite replaces import.meta.env.MODE at build time, so store builds
+    // contain only PUBLIC_KEY (e2e/store-build.spec.ts checks the store bundle for this).
+    publicKey:
+      import.meta.env.MODE === 'e2e' ? (import.meta.env.WXT_E2E_PUBLIC_KEY as string) : PUBLIC_KEY,
     // Local test builds (npm run build:local) read the list from `npm run index:serve` instead of GitHub Pages.
     baseUrl: (import.meta.env.WXT_INDEX_BASE_URL as string | undefined) || undefined,
   });
