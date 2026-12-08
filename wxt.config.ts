@@ -18,6 +18,11 @@ export default defineConfig({
           strict_min_version: '140.0',
           data_collection_permissions: { required: ['none'] },
         },
+        // Keeps web-ext lint clean (data_collection_permissions needs Android 142). Firefox for Android
+        // is not offered for 1.0: untick Android in the AMO upload form.
+        gecko_android: {
+          strict_min_version: '142.0',
+        },
       },
     }),
   }),
