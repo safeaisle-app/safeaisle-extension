@@ -2,7 +2,7 @@
 
 Packages:
 
-- Add-on: `store/packages/safeaisle-extension-1.0.0-firefox.zip` (Manifest V3, add-on ID `extension@safeaisle.app`, Firefox 140+, Firefox for Android 142+).
+- Add-on: `store/packages/safeaisle-extension-1.0.0-firefox.zip` (Manifest V3, add-on ID `extension@safeaisle.app`, Firefox 140+; desktop only, not offered on Firefox for Android in 1.0).
 - Source code (AMO asks for it because the code is bundled): `store/packages/safeaisle-extension-1.0.0-sources.zip`. Build steps: [SOURCE_BUILD.md](SOURCE_BUILD.md).
 
 ## Listing
